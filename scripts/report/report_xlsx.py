@@ -5,7 +5,8 @@ The progress report's Excel appendix, from the figures build_report.js wrote (re
 
 Sheets: Summary (section by type), Changes, Built (every stretch built or under way, by chainage), Design (every
 drain of the design along the line with its state), Structures (culverts and others built or under way),
-Networks (station and yard collector drains), Older records (left out of the figures).
+Networks (station and yard collector drains), Older records (left out of the figures). With --rows (the database
+rows build_report.js read, saved as JSON), a last sheet lists every database record as it stands.
 """
 import json
 import sys
@@ -131,6 +132,14 @@ sheet(wb, 'Networks', ['Station or yard', 'Drain (manhole to manhole)', 'Length 
 
 sheet(wb, 'Older records', ['Id', 'Status', 'Date', 'By', 'Notes'], [[u['id'], u['status'], u['date'], u['by'], u['notes']] for u in R['unmatched']], [14, 22, 12, 24, 80],
       'Records under asset numbers of the first asset list, which the drawings have replaced. Left out of the figures until confirmed on site.')
+
+if '--rows' in sys.argv:
+    rows = json.load(open(sys.argv[sys.argv.index('--rows') + 1]))
+    rows.sort(key=lambda r: r.get('updated_at') or '', reverse=True)
+    sheet(wb, 'Database records', ['Asset id', 'Status', 'Inspection date', 'By', 'Defect', 'Notes', 'Updated'],
+          [[r['asset_id'], r.get('status') or '', (r.get('inspection_date') or '')[:16], r.get('inspected_by') or '', 'Yes' if r.get('has_defect') else '',
+            r.get('notes') or '', (r.get('updated_at') or '')[:16].replace('T', ' ')] for r in rows],
+          [24, 22, 16, 26, 8, 80, 17], 'Every record in the database, newest first (%d).' % len(rows))
 
 wb.save(out)
 print('wrote', out)
