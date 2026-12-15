@@ -1,0 +1,28 @@
+name: CI
+
+# Runs on every pull request (and by hand from the Actions tab).
+# Not on pushes to the default branch: a merged PR was already checked,
+# and skipping that run saves Actions minutes.
+on:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Test suites
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # The 12 suites in test_all.js need no installs; the Playwright UI tests are run by hand.
+      - run: node scripts/test_all.js
